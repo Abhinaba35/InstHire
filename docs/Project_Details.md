@@ -1,4 +1,4 @@
-# InstHire · Quick-Hire Platform — One Pager
+# InstHire · Quick-Hire Platform 
 
 ## Problem
 Neighbourhood MSME providers (shops, salons, cloud kitchens, fleets) must fill roles within hours. Traditional job portals are slow, text-heavy, and don’t surface seekers who are actually available “today”. On the other side, seekers lack a simple way to mark availability, receive offers, or join via QR spot drives.

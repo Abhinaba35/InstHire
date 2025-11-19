@@ -107,17 +107,8 @@ Outputs static assets in `frontend/dist`.
 - Gemini Copilot requires a valid `GEMINI_API_KEY`. If absent, the UI returns a warm-up fallback message.
 - Socket.IO messaging needs both dashboards running simultaneously (no hosted queue is used).
 
-## Docs
 
-- `docs/OnePager.md` — narrative overview with architecture, flows, and differentiators.
-
-## Deliverables Checklist
-
-- [x] Provider + seeker dashboards with full flow
-- [x] JWT auth, role-based gating
-- [x] Socket.IO chat, status updates, mass hire
-- [x] Gemini Copilot (provider + seeker)
-- [x] README + `.env.example` + one-pager
-- [ ] Demo video / deployment (pending)
+### Deployment
+`https://inst-hire.vercel.app`
 
 Happy hiring! 

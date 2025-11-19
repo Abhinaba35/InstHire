@@ -1,0 +1,353 @@
+import { useEffect, useRef, useState } from 'react';
+import Navbar from '../components/Navbar.jsx';
+import RoleTemplateGrid from '../components/RoleTemplateGrid.jsx';
+import MatchedCandidates from '../components/MatchedCandidates.jsx';
+import DailyFeed from '../components/DailyFeed.jsx';
+import VoiceConsole from '../components/VoiceConsole.jsx';
+import CallOutcomeSheet from '../components/CallOutcomeSheet.jsx';
+import OfferPanel from '../components/OfferPanel.jsx';
+import SpotHireModal from '../components/SpotHireModal.jsx';
+import MassHireWidget from '../components/MassHireWidget.jsx';
+import {
+  fetchTemplates,
+  fetchMatches,
+  fetchFeed,
+  sendVoiceCommand,
+  updateCallStatus,
+  hireCandidate,
+  createSpotCandidate,
+  createMassHirePlan,
+} from '../services/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+
+const Dashboard = () => {
+  const { user, logout } = useAuth();
+  const [templates, setTemplates] = useState([]);
+  const [selectedTemplate, setSelectedTemplate] = useState(null);
+  const [matches, setMatches] = useState([]);
+  const [feed, setFeed] = useState(null);
+  const [systemMessage, setSystemMessage] = useState('');
+  const [callCandidate, setCallCandidate] = useState(null);
+  const [offerPayload, setOfferPayload] = useState(null);
+  const [spotOpen, setSpotOpen] = useState(false);
+  const [massSuggestions, setMassSuggestions] = useState([]);
+  const [loading, setLoading] = useState({
+    matches: false,
+    feed: false,
+    call: false,
+    spot: false,
+    voice: false,
+    mass: false,
+  });
+  const [voiceState, setVoiceState] = useState({
+    listening: false,
+    transcript: '',
+    result: null,
+    error: '',
+  });
+  const [hireInProgress, setHireInProgress] = useState('');
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    const bootstrap = async () => {
+      try {
+        const templateList = await fetchTemplates();
+        setTemplates(templateList);
+        setSelectedTemplate(templateList[0]);
+      } catch (error) {
+        setSystemMessage(error.message);
+      }
+    };
+    bootstrap();
+  }, []);
+
+  const loadMatches = async (templateId, overrides = {}) => {
+    if (!templateId) return;
+    setLoading((prev) => ({ ...prev, matches: true }));
+    try {
+      const response = await fetchMatches({
+        templateId,
+        location: overrides.location || '',
+        filters: overrides.filters || {},
+      });
+      setMatches(response.matches);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setLoading((prev) => ({ ...prev, matches: false }));
+    }
+  };
+
+  const loadFeed = async (templateId) => {
+    if (!templateId) return;
+    setLoading((prev) => ({ ...prev, feed: true }));
+    try {
+      const response = await fetchFeed(templateId);
+      setFeed(response.feed);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setLoading((prev) => ({ ...prev, feed: false }));
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedTemplate) return;
+    loadMatches(selectedTemplate.id);
+    loadFeed(selectedTemplate.id);
+    const interval = setInterval(() => loadFeed(selectedTemplate.id), 25000);
+    return () => clearInterval(interval);
+  }, [selectedTemplate?.id]);
+
+  const stopListening = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+    setVoiceState((prev) => ({ ...prev, listening: false }));
+  };
+
+  const runVoiceCommand = async (transcript) => {
+    if (!transcript) return;
+    setLoading((prev) => ({ ...prev, voice: true }));
+    try {
+      const response = await sendVoiceCommand(transcript, selectedTemplate?.id);
+      const templateFromVoice = templates.find((tpl) => tpl.id === response.parsed.templateId);
+      if (templateFromVoice) {
+        setSelectedTemplate(templateFromVoice);
+      }
+      setVoiceState((prev) => ({ ...prev, result: response.parsed, transcript }));
+      setMatches(response.matches);
+      setSystemMessage('Voice filters applied');
+    } catch (error) {
+      setVoiceState((prev) => ({ ...prev, error: error.message }));
+    } finally {
+      setLoading((prev) => ({ ...prev, voice: false }));
+    }
+  };
+
+  const startListening = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceState((prev) => ({ ...prev, error: 'Voice search not supported on this browser' }));
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0].transcript)
+        .join(' ');
+      setVoiceState((prev) => ({ ...prev, transcript, error: '' }));
+      if (event.results[0].isFinal) {
+        stopListening();
+        runVoiceCommand(transcript);
+      }
+    };
+    recognition.onerror = (event) => {
+      setVoiceState((prev) => ({ ...prev, error: event.error }));
+      stopListening();
+    };
+    recognition.onend = () => stopListening();
+    recognition.start();
+    recognitionRef.current = recognition;
+    setVoiceState((prev) => ({ ...prev, listening: true, transcript: '', error: '' }));
+  };
+
+  const handleStatusUpdate = async (status, note) => {
+    if (!callCandidate) return;
+    setLoading((prev) => ({ ...prev, call: true }));
+    try {
+      const { candidate } = await updateCallStatus(callCandidate.id, status, note);
+      setMatches((prev) => prev.map((item) => (item.id === candidate.id ? candidate : item)));
+      setSystemMessage('Status synced');
+      setCallCandidate(null);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setLoading((prev) => ({ ...prev, call: false }));
+    }
+  };
+
+  const handleHire = async (candidate) => {
+    setHireInProgress(candidate.id);
+    try {
+      const payload = await hireCandidate(candidate.id, selectedTemplate?.id);
+      setOfferPayload(payload);
+      setMatches((prev) => prev.filter((item) => item.id !== candidate.id));
+      setSystemMessage(`Offer auto-generated for ${candidate.name}`);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setHireInProgress('');
+    }
+  };
+
+  const handleSpotSubmit = async (form) => {
+    setLoading((prev) => ({ ...prev, spot: true }));
+    try {
+      await createSpotCandidate(form);
+      setSpotOpen(false);
+      setSystemMessage('Spot candidate added');
+      loadMatches(selectedTemplate?.id);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setLoading((prev) => ({ ...prev, spot: false }));
+    }
+  };
+
+  const handleMassPlan = async ({ count, location }) => {
+    if (!selectedTemplate) return;
+    setLoading((prev) => ({ ...prev, mass: true }));
+    try {
+      const response = await createMassHirePlan({
+        templateId: selectedTemplate.id,
+        count,
+        location,
+      });
+      setMassSuggestions(response.suggestions);
+      setSystemMessage('Batch ready — pick and call');
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setLoading((prev) => ({ ...prev, mass: false }));
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-100 p-0 md:p-0">
+      <Navbar user={user} onLogout={logout} />
+      <div className="mx-auto max-w-6xl space-y-8 pt-8 px-4 md:px-0">
+        <header className="space-y-4 rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-700 p-8 text-white shadow-2xl border border-indigo-200/30">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-indigo-200">InstHIre MSME</p>
+              <h1 className="text-4xl font-bold tracking-tight drop-shadow-lg">InstHIre Dashboard</h1>
+              <p className="mt-2 text-base text-indigo-100">
+                Voice-led, auto-matching, one-tap hiring for neighbourhood MSMEs.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rounded-2xl bg-white/20 px-4 py-2 text-sm text-white/90 shadow">
+                {user?.company || 'Your outlet'}
+              </div>
+              <button
+                type="button"
+                className="rounded-full bg-gradient-to-r from-indigo-400 to-purple-400 px-5 py-2 text-sm font-semibold text-white shadow hover:scale-105 transition"
+                onClick={() => setSpotOpen(true)}
+              >
+                Offline Spot Mode (QR)
+              </button>
+            </div>
+          </div>
+          {systemMessage && (
+            <p className="rounded-2xl bg-white/20 px-4 py-2 text-sm text-white shadow-inner">
+              {systemMessage}
+            </p>
+          )}
+          <div className="grid gap-3 md:grid-cols-3">
+            <div className="rounded-2xl bg-white/10 p-4 shadow text-white">
+              <p className="text-xs text-indigo-200">Active role template</p>
+              <p className="text-2xl font-semibold">{selectedTemplate?.name || '—'}</p>
+            </div>
+            <div className="rounded-2xl bg-white/10 p-4 shadow text-white">
+              <p className="text-xs text-indigo-200">Instant matches</p>
+              <p className="text-2xl font-semibold">{matches.length}</p>
+            </div>
+            <div className="rounded-2xl bg-white/10 p-4 shadow text-white">
+              <p className="text-xs text-indigo-200">Feed auto-refresh</p>
+              <p className="text-2xl font-semibold">
+                {loading.feed ? 'Syncing...' : 'Every 25 sec'}
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Role templates
+            </h2>
+            <p className="text-xs text-slate-400">Auto salary • hours • recommended candidates</p>
+          </div>
+          <RoleTemplateGrid
+            templates={templates}
+            selectedId={selectedTemplate?.id}
+            onSelect={(template) => {
+              setSelectedTemplate(template);
+              setMassSuggestions([]);
+            }}
+          />
+        </section>
+
+        <VoiceConsole
+          isListening={voiceState.listening}
+          onStart={startListening}
+          onStop={stopListening}
+          lastTranscript={voiceState.transcript}
+          lastResult={voiceState.result}
+          error={voiceState.error}
+          templateName={selectedTemplate?.name || '—'}
+        />
+
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Instant matches
+            </h2>
+            <button
+              type="button"
+              className="text-xs text-indigo-600"
+              onClick={() => loadMatches(selectedTemplate?.id)}
+            >
+              Refresh
+            </button>
+          </div>
+          {loading.matches ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+              Crunching smart matches…
+            </div>
+          ) : (
+            <MatchedCandidates
+              matches={matches}
+              onCall={(candidate) => setCallCandidate(candidate)}
+              onHire={(candidate) => handleHire(candidate)}
+              hireInProgress={hireInProgress}
+            />
+          )}
+        </section>
+
+        <DailyFeed feed={feed} />
+
+        <MassHireWidget
+          onPlan={handleMassPlan}
+          loading={loading.mass}
+          suggestions={massSuggestions}
+          templateName={selectedTemplate?.name || ''}
+        />
+      </div>
+
+      <CallOutcomeSheet
+        candidate={callCandidate}
+        onClose={() => setCallCandidate(null)}
+        onSubmit={handleStatusUpdate}
+        loading={loading.call}
+      />
+
+      <OfferPanel payload={offerPayload} onClose={() => setOfferPayload(null)} />
+
+      <SpotHireModal
+        open={spotOpen}
+        onClose={() => setSpotOpen(false)}
+        templates={templates}
+        onSubmit={handleSpotSubmit}
+        loading={loading.spot}
+      />
+    </div>
+  );
+};
+
+export default Dashboard;
+

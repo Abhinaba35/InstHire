@@ -1,45 +1,43 @@
-# MSME Smart Quick-Hire Dashboard — One Pager
+# InstHire · Quick-Hire Platform — One Pager
 
 ## Problem
-Neighbourhood MSMEs (restaurants, salons, delivery fleets, kirana stores) often need verified staff the same day. Traditional job portals are too slow and data-heavy. Owners want a “grab-and-go” console to search, call, and lock candidates within a minute—even from noisy shop floors.
+Neighbourhood MSME providers (shops, salons, cloud kitchens, fleets) must fill roles within hours. Traditional job portals are slow, text-heavy, and don’t surface seekers who are actually available “today”. On the other side, seekers lack a simple way to mark availability, receive offers, or join via QR spot drives.
 
-## Solution Overview
-We built a MERN dashboard that combines template-driven job setup, voice-first filtering, smart candidate feeds, and instant offer automation. Employers stay on a single screen to:
-
-1. Select a role template (Delivery, Retail, Housekeeping, Kitchen, Sales) which boots recommended salary, hours, perks, and skills.
-2. Trigger fast matches through voice commands (“Show delivery boys in JP Nagar”, “Filter to 10th pass only”).
-3. Review an auto-refreshing feed highlighting nearby, active, and similar applicants.
-4. Call candidates directly, capture outcome notes, and update seeker status in seconds.
-5. Generate WhatsApp-ready offer messages and job descriptions after confirming a hire.
-6. Add walk-in candidates from QR spot-hiring and spin up one-click mass hiring plans for peak demand.
+## Solution
+InstHire bridges the provider ↔ seeker gap with a Gemini-assisted MERN platform:
+1. Providers choose a role template, trigger voice search, see live feeds, and complete the workflow (call → notes → hire → chat) in one dashboard.
+2. Seekers register profiles (or via QR), toggle availability, review job offers, accept/decline, and chat with providers.
+3. Gemini Copilot helps both personas (“Provider Copilot” and “Seeker Copilot”) with real-time hiring or readiness advice.
 
 ## Architecture
-- **Frontend**: React + Vite + Tailwind (Auth shell, Voice console, Feed, Call sheet, Offer drawer, Spot modal, Mass widget) with Axios client + context-driven auth state.
-- **Backend**: Express API with seeded templates/candidates, smart scoring service, voice command parser, offer builder, and JWT auth middleware.
-- **Communication**: REST (`/api/auth/*`, `/api/templates`, `/api/matches`, `/api/voice`, `/api/call/:id/status`, `/api/hire/:id`, `/api/spot`, `/api/mass-hire`)
-- **Data**: MongoDB Atlas via Mongoose with auto-seeded candidates + real-time updates for spot hires and status changes.
+- **Frontend**: React 19 + Vite + Tailwind, context-based auth, Socket.IO client, Copilot drawer, seeker/provider dashboards.
+- **Backend**: Express + Mongo + Mongoose, JWT auth, role-based routing, candidate seeding, Socket.IO, Gemini 2.0 Flash (via `@google/generative-ai`), in-memory matchmaker heuristics.
+- **Real-time**: Socket.IO for chat/offer notifications.
+- **AI**: Gemini Copilot endpoint (`/api/chatbot`) with persona-specific prompts.
+
+## Feature Highlights
+- Provider console: role templates, voice filters, daily feed, auto offer/JD, QR spot intake, mass hire wizard, selected-worker history, Socket.IO chat, Gemini Copilot.
+- Seeker console: profile builder, availability toggle, offer inbox (accept/decline), chat, seeker Copilot, QR signup support.
+- Shared: secure auth, REST APIs, centralized candidate data, modular UI components, `.env` driven config.
+
+## Demo Walkthrough
+1. Landing → Provider register → Template selection → Voice command.
+2. Instant matches → One-tap call → capture outcome → auto offer → chat launch.
+3. Spot-hire modal to add a QR candidate → appears instantly in matches.
+4. Mass hire wizard (“Hire 5 helpers for tomorrow”).
+5. Worker registers as seeker → toggles “Active today” → sees offer, accepts, chats with provider.
+6. Both dashboards trigger Gemini Copilot (e.g., “How do I pitch salary?” / “What should I mention during the call?”).
 
 ## Differentiators
-- Voice-first hiring and natural language parsing
-- Live hiring feed instead of static tables
-- Smart call outcome modal syncing employer + seeker statuses
-- Auto-generated offer + JD from template metadata
-- Offline QR intake that surfaces candidates instantly
-- One-click mass hiring suggestions with ready-to-call list
-- Owner-first auth with JWT + secure headers (prep for multi-tenant rollout)
+- Persona-specific flows (provider vs. seeker) with symmetrical UX.
+- Gemini-backed Copilot available to both sides.
+- Daily feed + QR spot hiring + voice commands in a single view.
+- Real-time chat status and auto-offer syncing across dashboards.
+- Easily swappable data layer (in-memory seeds → Mongo).
 
-## Demo Flow (recommended for video)
-1. Pick “Delivery Hero” template → observe auto salary/hour details.
-2. Hit “Hold to speak” and say “Show delivery boys in JP Nagar” → watch matches update.
-3. Tap “One-tap Call”, select “Next Round” in the outcome sheet.
-4. Choose “Hire & Auto-offer” → showcase WhatsApp message + JD drawer.
-5. Trigger “Offline Spot Mode”, add a QR applicant, confirm they appear in matches.
-6. Use the mass hiring widget (“Hire 5 helpers for tomorrow”) to display quick suggestions.
-
-## Future Enhancements
-- Multi-employer org switcher + aggregation dashboards
-- WebRTC click-to-call + call recording hooks
-- Geo-fenced availability + route-aware delivery batching
-- WhatsApp Cloud integration for actual offer dispatch
-- Analytics for time-to-hire and conversion funnels
+## Future Ideas
+- Multi-provider org accounts and analytics.
+- Automated contract/WhatsApp dispatch after acceptance.
+- Geo heatmap + shift scheduling for seekers.
+- WebRTC call surface with transcription into call notes.
 

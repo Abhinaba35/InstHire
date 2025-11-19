@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
-import { loginUser, registerUser } from '../services/api.js';
+import { loginUser, registerUser, registerWorker } from '../services/api.js';
 import { persistToken, clearAuthHeader } from '../lib/http.js';
 
 const AuthContext = createContext();
@@ -48,6 +48,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const handleWorkerRegister = async (payload) => {
+    setAuthLoading(true);
+    try {
+      const response = await registerWorker(payload);
+      saveUser(response.user, response.token);
+      return response.user;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const logout = () => {
     clearAuthHeader();
     if (typeof window !== 'undefined') {
@@ -62,6 +73,7 @@ export const AuthProvider = ({ children }) => {
       authLoading,
       login: handleLogin,
       register: handleRegister,
+      registerWorker: handleWorkerRegister,
       logout,
     }),
     [user, authLoading],

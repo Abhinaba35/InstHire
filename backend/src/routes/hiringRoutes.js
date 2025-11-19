@@ -1,9 +1,12 @@
 const express = require('express');
 const roleTemplates = require('../data/roleTemplates');
-const { listCandidates, markStatus, createCandidate, getCandidateById } = require('../data/candidates');
+const { listCandidates, markStatus, createOrUpdateCandidate, getCandidateById } = require('../data/candidates');
 const { getMatches, buildFeedBuckets } = require('../services/matchmaker');
 const parseVoiceCommand = require('../utils/voiceParser');
 const { buildOfferMessage, buildJobDescription } = require('../utils/offerBuilder');
+const Offer = require('../models/Offer');
+const Message = require('../models/Message');
+const Candidate = require('../models/Candidate');
 
 const router = express.Router();
 
@@ -90,7 +93,40 @@ router.post('/hire/:candidateId', async (req, res) => {
     }
     const offerMessage = buildOfferMessage(candidate, template);
     const jobDescription = buildJobDescription(template);
-    res.json({ candidate, offerMessage, jobDescription });
+    const offerDoc = await Offer.create({
+      candidateId: candidate.id,
+      employerId: req.user.id,
+      workerId: candidate.userId,
+      templateId: template.id,
+      offerMessage,
+      jobDescription,
+      salary: candidate.salaryExpectation || template.salaryRange.max,
+    });
+
+    const io = req.app.get('io');
+    if (candidate.userId && io) {
+      io.to(`user:${candidate.userId}`).emit('offer:new', {
+        ...offerDoc.toObject(),
+        id: offerDoc._id.toString(),
+      });
+      const initialMessage = await Message.create({
+        candidateId: candidate.id,
+        senderId: req.user.id,
+        receiverId: candidate.userId,
+        body: `Hi ${candidate.name}, I just sent you an offer for ${template.name}. Let's confirm details here.`,
+      });
+      io.to(`user:${candidate.userId}`).emit('message:new', {
+        ...initialMessage.toObject(),
+        id: initialMessage._id.toString(),
+      });
+    }
+
+    res.json({
+      candidate,
+      offerMessage,
+      jobDescription,
+      offer: { ...offerDoc.toObject(), id: offerDoc._id.toString() },
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -107,7 +143,7 @@ router.post('/spot', async (req, res) => {
     return res.status(404).json({ error: 'Template not found' });
   }
   try {
-    const candidate = await createCandidate({
+    const candidate = await createOrUpdateCandidate({
       name,
       roleTemplateId,
       location: location || 'Unknown',
@@ -142,6 +178,36 @@ router.get('/candidates/:id', async (req, res) => {
       return res.status(404).json({ error: 'Candidate not found' });
     }
     res.json(candidate);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/offers', async (req, res) => {
+  try {
+    const offers = await Offer.find({ employerId: req.user.id })
+      .sort({ createdAt: -1 })
+      .populate('candidateId');
+    const normalized = offers.map((offer) => ({
+      id: offer._id.toString(),
+      status: offer.status,
+      salary: offer.salary,
+      offerMessage: offer.offerMessage,
+      jobDescription: offer.jobDescription,
+      candidate: offer.candidateId
+        ? {
+            id: offer.candidateId._id.toString(),
+            name: offer.candidateId.name,
+            location: offer.candidateId.location,
+            roleTemplateId: offer.candidateId.roleTemplateId,
+            experienceYears: offer.candidateId.experienceYears,
+            phone: offer.candidateId.phone,
+            userId: offer.candidateId.userId?.toString(),
+          }
+        : null,
+      createdAt: offer.createdAt,
+    }));
+    res.json({ offers: normalized });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

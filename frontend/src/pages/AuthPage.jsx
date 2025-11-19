@@ -2,15 +2,29 @@ import React from 'react';
 import AuthForm from '../components/AuthForm.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
-const AuthPage = ({ mode = 'login', onNavigate }) => {
-  const { login, register, authLoading } = useAuth();
+const AuthPage = ({ mode = 'login', persona = 'provider', onNavigate }) => {
+  const { login, register, registerWorker, authLoading } = useAuth();
   const [error, setError] = React.useState('');
+  const [audience, setAudience] = React.useState(persona);
 
   const handleSubmit = async (values) => {
     setError('');
     try {
       if (mode === 'login') {
         await login({ email: values.email, password: values.password });
+        return;
+      }
+      if (audience === 'worker') {
+        await registerWorker({
+          name: values.name,
+          email: values.email,
+          password: values.password,
+          phone: values.phone,
+          roleTemplateId: values.roleTemplateId,
+          location: values.location,
+          experienceYears: Number(values.experienceYears || 0),
+          salaryExpectation: Number(values.salaryExpectation || 0),
+        });
       } else {
         await register(values);
       }
@@ -32,14 +46,50 @@ const AuthPage = ({ mode = 'login', onNavigate }) => {
         </defs>
       </svg>
       <div className="z-10 w-full max-w-xl mx-auto bg-white/95 rounded-3xl shadow-2xl p-10 flex flex-col items-center border border-indigo-100">
-        <h1 className="text-4xl font-extrabold text-indigo-700 mb-2 drop-shadow-lg tracking-tight text-center">{mode === 'login' ? 'Login to InstHIre' : 'Create your InstHIre Account'}</h1>
+        <div className="flex w-full items-center justify-center gap-3 mb-6">
+          <button
+            type="button"
+            onClick={() => setAudience('provider')}
+            className={`rounded-full px-6 py-2 text-sm font-semibold ${
+              audience === 'provider' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-900'
+            }`}
+          >
+            Provider
+          </button>
+          <button
+            type="button"
+            onClick={() => setAudience('worker')}
+            className={`rounded-full px-6 py-2 text-sm font-semibold ${
+              audience === 'worker' ? 'bg-indigo-600 text-white' : 'bg-white text-slate-900'
+            }`}
+          >
+            Seeker
+          </button>
+        </div>
+        <h1 className="text-4xl font-extrabold text-indigo-700 mb-2 drop-shadow-lg tracking-tight text-center">
+          {audience === 'worker'
+            ? mode === 'login'
+              ? 'Seeker Login'
+              : 'Join InstHire as a Seeker'
+            : mode === 'login'
+              ? 'Provider Login'
+              : 'Create your Provider Console'}
+        </h1>
         <p className="text-base text-slate-700 mb-6 text-center max-w-md">
-          {mode === 'login'
-            ? 'Welcome back! Log in to your MSME hiring dashboard.'
-            : 'Register your MSME and start hiring in seconds with role templates, voice search, and instant offers.'}
+          {audience === 'worker'
+            ? 'Create your seeker card, mark availability, and receive instant offers.'
+            : mode === 'login'
+              ? 'Welcome back, provider! Continue managing your talent pipeline.'
+              : 'Register your provider console and start hiring with voice + instant offers.'}
         </p>
         <div className="w-full">
-          <AuthForm mode={mode} loading={authLoading} onSubmit={handleSubmit} error={error} />
+          <AuthForm
+            mode={mode}
+            variant={audience === 'worker' ? 'worker' : 'employer'}
+            loading={authLoading}
+            onSubmit={handleSubmit}
+            error={error}
+          />
         </div>
         <div className="flex flex-col md:flex-row gap-4 mt-6 w-full justify-between items-center">
           <button
@@ -51,7 +101,17 @@ const AuthPage = ({ mode = 'login', onNavigate }) => {
           <button
             type="button"
             className="text-sm text-indigo-600 hover:underline"
-            onClick={() => onNavigate(mode === 'login' ? 'register' : 'login')}
+            onClick={() =>
+              onNavigate(
+                mode === 'login'
+                  ? audience === 'worker'
+                    ? 'worker-register'
+                    : 'register'
+                  : audience === 'worker'
+                    ? 'worker-login'
+                    : 'login',
+              )
+            }
           >
             {mode === 'login' ? 'Need an account?' : 'Already registered?'}
           </button>

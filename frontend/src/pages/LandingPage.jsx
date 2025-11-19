@@ -13,11 +13,13 @@ const LandingPage = ({ onNavigate }) => (
       </defs>
     </svg>
     <div className="z-10 flex flex-col items-center justify-center w-full px-4 pt-24 pb-12">
-      <h1 className="text-5xl md:text-6xl font-extrabold text-indigo-700 mb-6 drop-shadow-lg tracking-tight text-center">InstHIre</h1>
+      <h1 className="text-5xl md:text-6xl font-extrabold text-indigo-700 mb-6 drop-shadow-lg tracking-tight text-center">
+        InstHire · Providers & Seekers in sync
+      </h1>
       <p className="text-lg md:text-2xl text-slate-700 mb-10 text-center max-w-2xl">
-        InstHIre is your all-in-one MSME hiring dashboard.<br />
-        Instantly match, call, and hire candidates with voice commands, role templates, and one-tap offers.<br />
-        Experience the fastest way to build your team—online or offline, in seconds.
+        InstHire is the hyperlocal co-pilot for MSMEs.<br />
+        Providers (shop owners, salon leads, fleet managers) place voice-led requests.<br />
+        Seekers keep live cards, mark availability, and chat in one tap.
       </p>
       <div className="flex flex-col md:flex-row gap-6 mt-4 justify-center">
         <button

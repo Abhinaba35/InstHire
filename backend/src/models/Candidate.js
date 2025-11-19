@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 
 const candidateSchema = new mongoose.Schema(
   {
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     name: { type: String, required: true },
     roleTemplateId: { type: String, required: true },
     experienceYears: { type: Number, default: 0 },

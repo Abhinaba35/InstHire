@@ -1,47 +1,65 @@
-# MSME Smart Quick-Hire Dashboard (P.2)
+# InstHire · Provider + Seeker Quick-Hire Platform
 
-A full-stack MERN experience tailored for MSME owners to hire verified workers in under 60 seconds using role templates, voice search, daily candidate feeds, and one-tap call/offer flows.
+InstHire is a full-stack MERN application that lets neighbourhood MSME providers (shops, salons, fleets, restaurants, etc.) discover, call, hire and chat with seekers (workers) in under a minute. It pairs role templates, voice search, live availability, QR spot-hiring and Gemini-powered copilot guidance into one experience.
 
-## Features
+## Key Capabilities
 
-- **Role Templates → Instant Matches**: Employers pick a pre-built template for Delivery, Retail, Housekeeping, Kitchen, or Sales. Salary bands, hours, skills, and recommended candidates populate automatically.
-- **Voice-led Hiring**: In-browser speech recognition triggers server-side parsing to apply filters like “Show delivery boys in JP Nagar” or “Filter to 10th pass”.
-- **Daily Hiring Feed**: Auto-refreshing sections for nearby new profiles, actively-looking candidates, and similar applicants keep the dashboard live.
-- **One-tap Call & Smart Notes**: After each call the status sheet captures quick outcomes (No Answer, Salary Mismatch, Hired, etc.) and syncs to the backend.
-- **Auto Offer + JD**: Confirmed hires instantly receive a WhatsApp-ready offer message and role-specific job description.
-- **Offline Spot-Hiring (QR)**: Walk-in candidates scanned via QR can be added through a lightweight modal—appearing immediately in the dashboard.
-- **One-click Mass Hiring**: “Hire 5 helpers for tomorrow” suggests top matches with optional location filters.
-- **Secure Auth Layer**: MSME owners register/login before accessing the console. JWT tokens secure API calls, Axios handles auth headers, and sessions survive refresh via localStorage.
+- **Provider console**
+  - Role templates → instant matches
+  - Voice search, auto filters, daily feed
+  - Call notes, auto offer message + JD, selected worker history
+  - Spot-hiring via QR intake, mass-hire wizard
+  - Provider Copilot (Gemini) and one-to-one messaging (Socket.IO)
+- **Seeker console**
+  - Register profile (or via QR), update availability
+  - Live offers inbox, accept/decline, chat with provider
+  - Seeker Copilot for interview prep, offer clarification
+- **Shared backend**
+  - Express + MongoDB + Mongoose
+  - JWT auth, provider/worker roles, seeded candidate data
+  - Gemini 2.0 Flash via Google Generative AI SDK
+  - Socket.IO for message delivery and event notifications
 
-## Project Structure
+## Repository Layout
 
 ```
 .
-├── backend/      # Express API with seeded data + smart matching helpers
-├── frontend/     # React + Vite + Tailwind dashboard UI
-└── docs/
-    └── OnePager.md
+├── backend/            # Express API, Mongo models, Socket.IO, Gemini routes
+├── frontend/           # React 19 + Vite + Tailwind UI
+├── docs/
+│   └── OnePager.md     # Detailed project overview
+└── .env.example        # Sample env values for backend/frontend
 ```
 
-## Getting Started
+## Prerequisites
 
-### 1. Environment variables
+- Node.js 20+
+- npm 10+
+- MongoDB Atlas (or local Mongo instance)
+- Google Gemini API key (Generative AI)
 
-Create the `.env` files (or copy from the provided defaults):
+## Setup Instructions
 
-```
-backend/.env
-  PORT=4000
-  JWT_SECRET=superfast-hire-secret
-  CLIENT_ORIGIN=http://localhost:5173
-  MONGODB_URI=<your-mongo-connection-string>
-  MONGODB_NAME=quickhire
+### 1. Clone & install
 
-frontend/.env
-  VITE_API_BASE=http://localhost:4000/api
+```bash
+git clone <repo>
+cd <repo>
 ```
 
-### 2. Backend API
+### 2. Configure environment variables
+
+Copy `.env.example` ➜ `.env` in both `backend/` and `frontend/`. Update values, especially:
+
+- `backend/.env`
+  - `MONGODB_URI` + `MONGODB_NAME`
+  - `JWT_SECRET`
+  - `CLIENT_ORIGIN`
+  - `GEMINI_API_KEY`
+- `frontend/.env`
+  - `VITE_API_BASE` (defaults to `http://localhost:4000/api`)
+
+### 3. Run backend
 
 ```bash
 cd backend
@@ -49,40 +67,57 @@ npm install
 npm run dev
 ```
 
-The server boots on `http://localhost:4000` and exposes `/api/*` endpoints for templates, matches, voice commands, status updates, spot-hiring, mass-hire planning, and auth (`/api/auth/*`).
+Server listens on `http://localhost:4000`. Key routes:
 
-### 3. Frontend Dashboard
+- `POST /api/auth/register | /api/auth/login`
+- `GET /api/templates`
+- `POST /api/matches`
+- `POST /api/voice`
+- `POST /api/hire/:candidateId`
+- `POST /api/spot`
+- `POST /api/mass-hire`
+- `POST /api/chatbot` (Gemini)
+- `POST /api/messages/:candidateId`
+- Worker-specific: `/api/worker/*`
+
+### 4. Run frontend
 
 ```bash
-cd frontend
+cd ../frontend
 npm install
 npm run dev
 ```
 
-Vite serves the UI on `http://localhost:5173` (or the next available port) and proxies requests directly to the backend URL defined via `VITE_API_BASE` (defaults to `http://localhost:4000/api`).
+Frontend opens on `http://localhost:5173`.
 
-### 4. Production Build
+### 5. Production build (optional)
 
 ```bash
 cd frontend
 npm run build
 ```
 
-A static bundle is emitted to `frontend/dist`.
+Outputs static assets in `frontend/dist`.
+
+## Testing Notes
+
+- Use two browser windows: one provider, one seeker.
+- Provider: Landing ➜ Register ➜ Dashboard to test matches, call notes, offers, chat, Copilot.
+- Seeker: Landing ➜ Register (as seeker) ➜ Dashboard to toggle availability, accept offers, chat, Copilot.
+- Gemini Copilot requires a valid `GEMINI_API_KEY`. If absent, the UI returns a warm-up fallback message.
+- Socket.IO messaging needs both dashboards running simultaneously (no hosted queue is used).
+
+## Docs
+
+- `docs/OnePager.md` — narrative overview with architecture, flows, and differentiators.
 
 ## Deliverables Checklist
 
-- [x] Working MERN dashboard with required feature set
-- [x] Secure auth (register/login) with JWT + Axios client
-- [ ] Demo video (record after verifying flows)
-- [x] README (this file) with setup steps
-- [x] One-page explanation (`docs/OnePager.md`)
+- [x] Provider + seeker dashboards with full flow
+- [x] JWT auth, role-based gating
+- [x] Socket.IO chat, status updates, mass hire
+- [x] Gemini Copilot (provider + seeker)
+- [x] README + `.env.example` + one-pager
+- [ ] Demo video / deployment (pending)
 
-## Next Steps
-
-1. Record a short Loom/Screen Studio video showcasing: template selection → voice command → call status → hire + offer → QR spot hire → mass hiring.
-2. Update the checklist above once the video link is added.
-3. Deploy backend + frontend (Render/Netlify) if a hosted demo is required.
-
-Happy hyperlocal hiring! 🚀
-
+Happy hiring! 

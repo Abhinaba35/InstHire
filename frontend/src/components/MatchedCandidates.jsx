@@ -1,4 +1,4 @@
-const MatchedCandidates = ({ matches = [], onCall, onHire, hireInProgress }) => {
+const MatchedCandidates = ({ matches = [], onCall, onHire, onChat, hireInProgress }) => {
   if (!matches.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-slate-500">
@@ -57,6 +57,15 @@ const MatchedCandidates = ({ matches = [], onCall, onHire, hireInProgress }) => 
               >
                 {hireInProgress === candidate.id ? 'Processing…' : 'Hire & Auto-offer'}
               </button>
+              {candidate.userId && onChat && (
+                <button
+                  type="button"
+                  onClick={() => onChat(candidate)}
+                  className="flex-1 rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                >
+                  Chat
+                </button>
+              )}
             </div>
           </div>
         ))}

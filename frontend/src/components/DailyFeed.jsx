@@ -22,7 +22,13 @@ const FeedSection = ({ title, items = [] }) => (
 );
 
 const DailyFeed = ({ feed }) => {
-  if (!feed) return null;
+  if (!feed) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-white/70 p-6 text-center text-sm text-slate-500">
+        Daily feed warming up — switch role templates or refresh to see live candidates.
+      </div>
+    );
+  }
   return (
     <div className="grid gap-4 md:grid-cols-3">
       <FeedSection title="New nearby" items={feed.newNearby} />

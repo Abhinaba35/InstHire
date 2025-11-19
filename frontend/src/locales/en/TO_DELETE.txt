@@ -1,1 +1,0 @@
-Remove src/locales/en/translation.json (no longer needed).

@@ -8,8 +8,9 @@ import CallOutcomeSheet from '../components/CallOutcomeSheet.jsx';
 import OfferPanel from '../components/OfferPanel.jsx';
 import SpotHireModal from '../components/SpotHireModal.jsx';
 import MassHireWidget from '../components/MassHireWidget.jsx';
-import Loader from '../components/Loader.jsx';
 import Skeleton from '../components/Skeleton.jsx';
+import ChatDrawer from '../components/ChatDrawer.jsx';
+import AssistantDrawer from '../components/AssistantDrawer.jsx';
 import {
   fetchTemplates,
   fetchMatches,
@@ -19,11 +20,14 @@ import {
   hireCandidate,
   createSpotCandidate,
   createMassHirePlan,
+  fetchEmployerOffers,
 } from '../services/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import useSocket from '../hooks/useSocket.js';
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
+  const socket = useSocket(user);
   const [templates, setTemplates] = useState([]);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [matches, setMatches] = useState([]);
@@ -33,6 +37,8 @@ const Dashboard = () => {
   const [offerPayload, setOfferPayload] = useState(null);
   const [spotOpen, setSpotOpen] = useState(false);
   const [massSuggestions, setMassSuggestions] = useState([]);
+  const [selectedOffers, setSelectedOffers] = useState([]);
+  const [selectedLoading, setSelectedLoading] = useState(false);
   const [loading, setLoading] = useState({
     matches: false,
     feed: false,
@@ -50,6 +56,8 @@ const Dashboard = () => {
   const [hireInProgress, setHireInProgress] = useState('');
   const [activeSection, setActiveSection] = useState('role-templates');
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [chatContext, setChatContext] = useState(null);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const recognitionRef = useRef(null);
 
   useEffect(() => {
@@ -83,6 +91,22 @@ const Dashboard = () => {
   };
 
   const loadFeed = async (templateId) => {
+  const loadSelectedOffers = async () => {
+    setSelectedLoading(true);
+    try {
+      const response = await fetchEmployerOffers();
+      setSelectedOffers(response.offers || []);
+    } catch (error) {
+      setSystemMessage(error.message);
+    } finally {
+      setSelectedLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSelectedOffers();
+  }, []);
+
     if (!templateId) return;
     setLoading((prev) => ({ ...prev, feed: true }));
     try {
@@ -179,8 +203,16 @@ const Dashboard = () => {
     try {
       const payload = await hireCandidate(candidate.id, selectedTemplate?.id);
       setOfferPayload(payload);
+      if (payload.candidate?.userId) {
+        setChatContext({
+          candidateId: payload.candidate.id,
+          receiverId: payload.candidate.userId,
+          name: payload.candidate.name,
+        });
+      }
       setMatches((prev) => prev.filter((item) => item.id !== candidate.id));
       setSystemMessage(`Offer auto-generated for ${candidate.name}`);
+      await loadSelectedOffers();
     } catch (error) {
       setSystemMessage(error.message);
     } finally {
@@ -220,6 +252,29 @@ const Dashboard = () => {
     }
   };
 
+  const handleChatStart = (candidate) => {
+    if (!candidate.userId) {
+      setSystemMessage('This candidate is not on InstHire chat yet.');
+      return;
+    }
+    setChatContext({
+      candidateId: candidate.id,
+      receiverId: candidate.userId,
+      name: candidate.name,
+    });
+  };
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const refreshOffers = () => loadSelectedOffers();
+    socket.on('offer:new', refreshOffers);
+    socket.on('offer:update', refreshOffers);
+    return () => {
+      socket.off('offer:new', refreshOffers);
+      socket.off('offer:update', refreshOffers);
+    };
+  }, [socket]);
+
   // Scroll to section when sidebar changes
   useEffect(() => {
     const el = document.getElementById(activeSection);
@@ -248,8 +303,8 @@ const Dashboard = () => {
         <header className="space-y-4 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-800 to-indigo-700 p-8 text-white shadow-2xl border border-indigo-200/30">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs uppercase tracking-widest text-indigo-200">InstHIre MSME</p>
-              <h1 className="text-4xl font-bold tracking-tight drop-shadow-lg">InstHIre Dashboard</h1>
+              <p className="text-xs uppercase tracking-widest text-indigo-200">InstHire Provider</p>
+              <h1 className="text-4xl font-bold tracking-tight drop-shadow-lg">Provider control room</h1>
               <p className="mt-2 text-base text-indigo-100">
                 Voice-led, auto-matching, one-tap hiring for neighbourhood MSMEs.
               </p>
@@ -337,6 +392,7 @@ const Dashboard = () => {
               matches={matches}
               onCall={(candidate) => setCallCandidate(candidate)}
               onHire={(candidate) => handleHire(candidate)}
+              onChat={handleChatStart}
               hireInProgress={hireInProgress}
             />
           )}
@@ -372,7 +428,28 @@ const Dashboard = () => {
           loading={loading.call}
         />
         <OfferPanel payload={offerPayload} onClose={() => setOfferPayload(null)} />
+        <ChatDrawer
+          open={Boolean(chatContext)}
+          onClose={() => setChatContext(null)}
+          candidateId={chatContext?.candidateId}
+          receiverId={chatContext?.receiverId}
+          socket={socket}
+          currentUser={user}
+          title={chatContext ? `Chat with ${chatContext.name}` : 'Chat'}
+        />
+        <AssistantDrawer
+          open={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          persona="employer"
+        />
       </main>
+      <button
+        type="button"
+        onClick={() => setAssistantOpen(true)}
+        className="fixed bottom-6 right-6 z-30 rounded-full bg-indigo-600 px-5 py-4 text-sm font-semibold text-white shadow-2xl transition hover:bg-indigo-500"
+      >
+        Provider Copilot
+      </button>
     </div>
   );
 };

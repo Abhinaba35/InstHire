@@ -209,6 +209,9 @@ const ensureSeedCandidates = async () => {
 
 const getCandidateById = async (id) => normalizeCandidate(await Candidate.findById(id).lean());
 
+const getCandidateByUserId = async (userId) =>
+  normalizeCandidate(await Candidate.findOne({ userId }).lean());
+
 const listCandidates = async (filter = {}) => {
   const docs = await Candidate.find(filter).lean();
   return docs.map((doc) => normalizeCandidate(doc));
@@ -216,7 +219,9 @@ const listCandidates = async (filter = {}) => {
 
 const randomPhone = () => `+91 9${Math.floor(100000000 + Math.random() * 900000000)}`;
 
-const createCandidate = async ({
+const createOrUpdateCandidate = async ({
+  candidateId,
+  userId,
   name,
   roleTemplateId,
   location,
@@ -224,25 +229,53 @@ const createCandidate = async ({
   experienceYears = 0,
   salaryExpectation,
   source = 'qr',
+  phone,
+  badges = [],
+  tags = [],
 }) => {
-  const candidateDoc = await Candidate.create({
-    status: 'new',
-    lastStatusNote: source === 'qr' ? 'Added via QR spot-hiring' : 'Created via dashboard',
-    lastStatusAt: new Date(),
+  const payload = {
+    userId,
     name,
     roleTemplateId,
-    location,
-    education,
+    location: location || 'Unknown',
+    education: education || 'Not shared',
     experienceYears,
     salaryExpectation: salaryExpectation || 0,
     lastActiveMinutes: 1,
     readyFrom: 'Immediate',
     languages: ['Kannada'],
-    badges: [source === 'qr' ? 'QR walk-in' : 'Referred'],
-    phone: randomPhone(),
-    tags: ['Spot applicant'],
+    badges: badges.length ? badges : [source === 'qr' ? 'QR walk-in' : 'Referred'],
+    phone: phone || randomPhone(),
+    tags: tags.length ? tags : ['Spot applicant'],
     isActivelyLooking: true,
-  });
+  };
+
+  let candidateDoc;
+  if (candidateId) {
+    candidateDoc = await Candidate.findByIdAndUpdate(
+      candidateId,
+      { ...payload, lastStatusNote: 'Profile updated', lastStatusAt: new Date() },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    );
+  } else if (userId) {
+    candidateDoc = await Candidate.findOneAndUpdate(
+      { userId },
+      {
+        ...payload,
+        lastStatusNote: source === 'qr' ? 'Added via QR spot-hiring' : 'Created via dashboard',
+        lastStatusAt: new Date(),
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true },
+    );
+  } else {
+    candidateDoc = await Candidate.create({
+      ...payload,
+      status: 'new',
+      lastStatusNote: source === 'qr' ? 'Added via QR spot-hiring' : 'Created via dashboard',
+      lastStatusAt: new Date(),
+    });
+  }
+
   return normalizeCandidate(candidateDoc);
 };
 
@@ -258,8 +291,9 @@ const markStatus = (candidateId, status, note = '') =>
 module.exports = {
   ensureSeedCandidates,
   getCandidateById,
+  getCandidateByUserId,
   listCandidates,
-  createCandidate,
+  createOrUpdateCandidate,
   markStatus,
   normalizeCandidate,
 };

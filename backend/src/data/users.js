@@ -10,12 +10,14 @@ const serializeUser = (user) => {
   return { id: userObj._id?.toString() || userObj.id, ...rest };
 };
 
-const createUser = async ({ name, email, password, company }) => {
+const createUser = async ({ name, email, password, company, phone, role = 'msme-owner' }) => {
   const passwordHash = await bcrypt.hash(password, 10);
   const newUser = await User.create({
     name,
     email: normalizeEmail(email),
     company,
+    phone,
+    role,
     passwordHash,
   });
   return serializeUser(newUser);

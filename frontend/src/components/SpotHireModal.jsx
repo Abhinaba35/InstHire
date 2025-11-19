@@ -88,3 +88,4 @@ const SpotHireModal = ({ open, onClose, onSubmit, templates, loading }) => {
 
 export default SpotHireModal;
 
+

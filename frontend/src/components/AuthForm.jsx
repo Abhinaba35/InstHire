@@ -65,3 +65,4 @@ const AuthForm = ({ mode = 'login', loading, onSubmit, error }) => {
 
 export default AuthForm;
 
+

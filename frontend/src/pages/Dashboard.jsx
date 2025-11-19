@@ -8,6 +8,8 @@ import CallOutcomeSheet from '../components/CallOutcomeSheet.jsx';
 import OfferPanel from '../components/OfferPanel.jsx';
 import SpotHireModal from '../components/SpotHireModal.jsx';
 import MassHireWidget from '../components/MassHireWidget.jsx';
+import Loader from '../components/Loader.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import {
   fetchTemplates,
   fetchMatches,
@@ -47,6 +49,7 @@ const Dashboard = () => {
   });
   const [hireInProgress, setHireInProgress] = useState('');
   const [activeSection, setActiveSection] = useState('role-templates');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const recognitionRef = useRef(null);
 
   useEffect(() => {
@@ -98,7 +101,7 @@ const Dashboard = () => {
     loadFeed(selectedTemplate.id);
     const interval = setInterval(() => loadFeed(selectedTemplate.id), 25000);
     return () => clearInterval(interval);
-  }, [selectedTemplate?.id]);
+  }, [selectedTemplate]);
 
   const stopListening = () => {
     if (recognitionRef.current) {
@@ -224,10 +227,25 @@ const Dashboard = () => {
   }, [activeSection]);
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-100">
-      <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} user={user} onLogout={logout} />
-      <main className="flex-1 ml-60 px-4 md:px-10 py-8 space-y-10">
-        <header className="space-y-4 rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-700 p-8 text-white shadow-2xl border border-indigo-200/30">
+    <div className="min-h-screen flex bg-linear-to-br from-indigo-50 via-sky-50 to-purple-100">
+      <button
+        className={`fixed top-4 left-4 z-40 p-2 rounded-full bg-white shadow-lg border border-indigo-100 hover:bg-indigo-50 transition ${sidebarOpen ? 'hidden' : 'flex'} items-center justify-center`}
+        onClick={() => setSidebarOpen(true)}
+        aria-label="Open sidebar"
+        style={{ width: 44, height: 44 }}
+      >
+        <svg className="w-6 h-6 text-indigo-700" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
+      </button>
+      <Sidebar
+        activeSection={activeSection}
+        setActiveSection={setActiveSection}
+        user={user}
+        onLogout={logout}
+        isOpen={sidebarOpen}
+        setIsOpen={setSidebarOpen}
+      />
+      <main className={`flex-1 px-4 md:px-10 py-8 space-y-10 transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-0'}`}>
+        <header className="space-y-4 rounded-3xl bg-linear-to-r from-indigo-900 via-indigo-800 to-indigo-700 p-8 text-white shadow-2xl border border-indigo-200/30">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs uppercase tracking-widest text-indigo-200">InstHIre MSME</p>
@@ -267,14 +285,18 @@ const Dashboard = () => {
             </h2>
             <p className="text-xs text-slate-400">Auto salary • hours • recommended candidates</p>
           </div>
-          <RoleTemplateGrid
-            templates={templates}
-            selectedId={selectedTemplate?.id}
-            onSelect={(template) => {
-              setSelectedTemplate(template);
-              setMassSuggestions([]);
-            }}
-          />
+          {templates.length === 0 ? (
+            <Skeleton height={120} />
+          ) : (
+            <RoleTemplateGrid
+              templates={templates}
+              selectedId={selectedTemplate?.id}
+              onSelect={(template) => {
+                setSelectedTemplate(template);
+                setMassSuggestions([]);
+              }}
+            />
+          )}
         </section>
 
         <section id="voice-console" className="scroll-mt-24">
@@ -287,6 +309,12 @@ const Dashboard = () => {
             error={voiceState.error}
             templateName={selectedTemplate?.name || '—'}
           />
+          {voiceState.error && (
+            <div className="mt-2 rounded-xl bg-red-100 text-red-700 px-4 py-2 text-sm font-semibold flex items-center gap-2">
+              <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9z" /></svg>
+              <span>{voiceState.error}</span>
+            </div>
+          )}
         </section>
 
         <section id="matches" className="space-y-4 scroll-mt-24">
@@ -303,9 +331,7 @@ const Dashboard = () => {
             </button>
           </div>
           {loading.matches ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
-              Crunching smart matches…
-            </div>
+            <Skeleton height={120} />
           ) : (
             <MatchedCandidates
               matches={matches}
@@ -317,7 +343,7 @@ const Dashboard = () => {
         </section>
 
         <section id="daily-feed" className="scroll-mt-24">
-          <DailyFeed feed={feed} />
+          {loading.feed ? <Skeleton height={120} /> : <DailyFeed feed={feed} />}
         </section>
 
         <section id="mass-hire" className="scroll-mt-24">
@@ -352,4 +378,5 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
+
 

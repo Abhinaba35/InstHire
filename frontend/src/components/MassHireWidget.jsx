@@ -62,3 +62,4 @@ const MassHireWidget = ({ onPlan, loading, suggestions = [], templateName }) => 
 
 export default MassHireWidget;
 
+

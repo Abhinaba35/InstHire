@@ -1,3 +1,5 @@
+import Footer from '../components/Footer.jsx';
+
 const LandingPage = ({ onNavigate }) => (
   <div className="relative min-h-screen flex flex-col items-center justify-center bg-linear-to-br from-indigo-100 via-purple-100 to-sky-50 overflow-hidden">
     {/* SVG Hero Background */}
@@ -58,6 +60,33 @@ const LandingPage = ({ onNavigate }) => (
           </div>
         </div>
       </section>
+      {/* Profession Gallery - moved before Key Features */}
+      <section className="w-full max-w-5xl mx-auto my-16">
+        <h3 className="text-xl font-bold text-indigo-700 mb-6 text-center">Popular Professions</h3>
+        <div className="flex flex-wrap justify-center gap-6">
+          {[
+            { src: '/delivery.jpg', alt: 'Delivery', label: 'Delivery Executive', w: 220, h: 180 },
+            { src: '/house.jpg', alt: 'Housekeeping', label: 'Housekeeping', w: 220, h: 180 },
+            { src: '/kitchen.jpg', alt: 'Kitchen', label: 'Kitchen Staff', w: 220, h: 180 },
+            { src: '/sales.jpg', alt: 'Sales', label: 'Sales Associate', w: 220, h: 180 },
+            { src: '/images.jpeg', alt: 'Other', label: 'Other', w: 220, h: 180 },
+          ].map((img) => (
+            <div key={img.alt} className="relative flex flex-col items-center">
+              <img
+                src={img.src}
+                alt={img.alt}
+                width={img.w}
+                height={img.h}
+                className="object-cover rounded-2xl border border-indigo-100 shadow-lg"
+                style={{ width: img.w, height: img.h }}
+              />
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-indigo-700 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg opacity-90">
+                {img.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
       {/* Key Features */}
       <section className="mt-20 w-full max-w-5xl">
         <h2 className="text-2xl font-bold text-indigo-700 mb-6 text-center">Key Features</h2>
@@ -105,6 +134,7 @@ const LandingPage = ({ onNavigate }) => (
         </linearGradient>
       </defs>
     </svg>
+    <Footer />
   </div>
 );
 

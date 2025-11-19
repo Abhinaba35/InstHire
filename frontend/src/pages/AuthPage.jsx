@@ -73,3 +73,4 @@ const AuthPage = ({ mode = 'login', onNavigate }) => {
 
 export default AuthPage;
 
+

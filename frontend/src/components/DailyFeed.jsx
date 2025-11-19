@@ -34,3 +34,4 @@ const DailyFeed = ({ feed }) => {
 
 export default DailyFeed;
 
+

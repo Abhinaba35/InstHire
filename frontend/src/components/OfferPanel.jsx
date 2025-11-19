@@ -28,3 +28,4 @@ const OfferPanel = ({ payload, onClose }) => {
 
 export default OfferPanel;
 
+

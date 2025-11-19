@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import Navbar from '../components/Navbar.jsx';
+import Sidebar from '../components/Sidebar.jsx';
 import RoleTemplateGrid from '../components/RoleTemplateGrid.jsx';
 import MatchedCandidates from '../components/MatchedCandidates.jsx';
 import DailyFeed from '../components/DailyFeed.jsx';
@@ -46,6 +46,7 @@ const Dashboard = () => {
     error: '',
   });
   const [hireInProgress, setHireInProgress] = useState('');
+  const [activeSection, setActiveSection] = useState('role-templates');
   const recognitionRef = useRef(null);
 
   useEffect(() => {
@@ -216,10 +217,16 @@ const Dashboard = () => {
     }
   };
 
+  // Scroll to section when sidebar changes
+  useEffect(() => {
+    const el = document.getElementById(activeSection);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [activeSection]);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-100 p-0 md:p-0">
-      <Navbar user={user} onLogout={logout} />
-      <div className="mx-auto max-w-6xl space-y-8 pt-8 px-4 md:px-0">
+    <div className="min-h-screen flex bg-gradient-to-br from-indigo-50 via-sky-50 to-purple-100">
+      <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} user={user} onLogout={logout} />
+      <main className="flex-1 ml-60 px-4 md:px-10 py-8 space-y-10">
         <header className="space-y-4 rounded-3xl bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-700 p-8 text-white shadow-2xl border border-indigo-200/30">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -228,18 +235,6 @@ const Dashboard = () => {
               <p className="mt-2 text-base text-indigo-100">
                 Voice-led, auto-matching, one-tap hiring for neighbourhood MSMEs.
               </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="rounded-2xl bg-white/20 px-4 py-2 text-sm text-white/90 shadow">
-                {user?.company || 'Your outlet'}
-              </div>
-              <button
-                type="button"
-                className="rounded-full bg-gradient-to-r from-indigo-400 to-purple-400 px-5 py-2 text-sm font-semibold text-white shadow hover:scale-105 transition"
-                onClick={() => setSpotOpen(true)}
-              >
-                Offline Spot Mode (QR)
-              </button>
             </div>
           </div>
           {systemMessage && (
@@ -265,7 +260,7 @@ const Dashboard = () => {
           </div>
         </header>
 
-        <section className="space-y-4">
+        <section id="role-templates" className="space-y-4 scroll-mt-24">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               Role templates
@@ -282,17 +277,19 @@ const Dashboard = () => {
           />
         </section>
 
-        <VoiceConsole
-          isListening={voiceState.listening}
-          onStart={startListening}
-          onStop={stopListening}
-          lastTranscript={voiceState.transcript}
-          lastResult={voiceState.result}
-          error={voiceState.error}
-          templateName={selectedTemplate?.name || '—'}
-        />
+        <section id="voice-console" className="scroll-mt-24">
+          <VoiceConsole
+            isListening={voiceState.listening}
+            onStart={startListening}
+            onStop={stopListening}
+            lastTranscript={voiceState.transcript}
+            lastResult={voiceState.result}
+            error={voiceState.error}
+            templateName={selectedTemplate?.name || '—'}
+          />
+        </section>
 
-        <section className="space-y-4">
+        <section id="matches" className="space-y-4 scroll-mt-24">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
               Instant matches
@@ -319,32 +316,37 @@ const Dashboard = () => {
           )}
         </section>
 
-        <DailyFeed feed={feed} />
+        <section id="daily-feed" className="scroll-mt-24">
+          <DailyFeed feed={feed} />
+        </section>
 
-        <MassHireWidget
-          onPlan={handleMassPlan}
-          loading={loading.mass}
-          suggestions={massSuggestions}
-          templateName={selectedTemplate?.name || ''}
+        <section id="mass-hire" className="scroll-mt-24">
+          <MassHireWidget
+            onPlan={handleMassPlan}
+            loading={loading.mass}
+            suggestions={massSuggestions}
+            templateName={selectedTemplate?.name || ''}
+          />
+        </section>
+
+        <section id="spot-hire" className="scroll-mt-24">
+          <SpotHireModal
+            open={spotOpen}
+            onClose={() => setSpotOpen(false)}
+            templates={templates}
+            onSubmit={handleSpotSubmit}
+            loading={loading.spot}
+          />
+        </section>
+
+        <CallOutcomeSheet
+          candidate={callCandidate}
+          onClose={() => setCallCandidate(null)}
+          onSubmit={handleStatusUpdate}
+          loading={loading.call}
         />
-      </div>
-
-      <CallOutcomeSheet
-        candidate={callCandidate}
-        onClose={() => setCallCandidate(null)}
-        onSubmit={handleStatusUpdate}
-        loading={loading.call}
-      />
-
-      <OfferPanel payload={offerPayload} onClose={() => setOfferPayload(null)} />
-
-      <SpotHireModal
-        open={spotOpen}
-        onClose={() => setSpotOpen(false)}
-        templates={templates}
-        onSubmit={handleSpotSubmit}
-        loading={loading.spot}
-      />
+        <OfferPanel payload={offerPayload} onClose={() => setOfferPayload(null)} />
+      </main>
     </div>
   );
 };
